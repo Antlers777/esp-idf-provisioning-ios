@@ -17,28 +17,57 @@
 //
 //
 
+import Foundation
 import XCTest
+@testable import ESPProvision
 
-class ESPProvisionTests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is A build only device cannot be used to run this target.called before the invocation of each test method in the class.
+final class ESPProvisionTests: XCTestCase {
+    private func response(state: WifiStationState, connected: WifiConnectedState? = nil,
+                          status: Status = .success,
+                          messageType: NetworkConfigMsgType = .typeRespGetWifiStatus) throws -> Data {
+        var body = RespGetWifiStatus()
+        body.status = status
+        body.wifiStaState = state
+        if let connected = connected { body.wifiConnected = connected }
+        var payload = NetworkConfigPayload()
+        payload.msg = messageType
+        payload.respGetWifiStatus = body
+        return try payload.serializedData()
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    func testConnectedResponseDecodesUtf8SsidAndIp() throws {
+        var wifi = WifiConnectedState()
+        wifi.ssid = Data("办公室-2.4G".utf8)
+        wifi.ip4Addr = "192.168.1.108"
+        let value = try ESPDevice.parseCurrentWifiStatusResponse(
+            response(state: .connected, connected: wifi))
+        XCTAssertTrue(value.connected)
+        XCTAssertEqual(value.ssid, "办公室-2.4G")
+        XCTAssertEqual(value.ipAddress, "192.168.1.108")
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+    func testDisconnectedResponseDoesNotExposeNetworkDetails() throws {
+        let value = try ESPDevice.parseCurrentWifiStatusResponse(response(state: .disconnected))
+        XCTAssertFalse(value.connected)
+        XCTAssertNil(value.ssid)
+        XCTAssertNil(value.ipAddress)
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        measure {
-            // Put the code you want to measure the time of here.
-        }
+    func testUnexpectedMessageTypeIsRejected() throws {
+        XCTAssertThrowsError(try ESPDevice.parseCurrentWifiStatusResponse(
+            response(state: .disconnected, messageType: .typeRespApplyWifiConfig)))
     }
 
+    func testFailedProtocolStatusIsRejected() throws {
+        XCTAssertThrowsError(try ESPDevice.parseCurrentWifiStatusResponse(
+            response(state: .disconnected, status: .invalidSession)))
+    }
+
+    func testConnectedWithoutNetworkDetailsIsRejected() throws {
+        XCTAssertThrowsError(try ESPDevice.parseCurrentWifiStatusResponse(response(state: .connected)))
+    }
+
+    func testMalformedProtobufIsRejected() {
+        XCTAssertThrowsError(try ESPDevice.parseCurrentWifiStatusResponse(Data([0xff])))
+    }
 }

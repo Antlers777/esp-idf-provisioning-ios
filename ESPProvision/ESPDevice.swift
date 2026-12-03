@@ -175,19 +175,19 @@ open class ESPDevice {
         self.delegate = delegate
         bleLocalControlSessionHandler = nil
         switch transport {
-            case .ble:
-                ESPLog.log("Start connecting ble device.")
-                bleConnectionStatusHandler = completionHandler
-                if espBleTransport == nil {
-                    espBleTransport = ESPBleTransport(scanTimeout: 0, deviceNamePrefix: "")
-                }
-                espBleTransport.connect(peripheral: peripheral, withAdvertisementData: advertisementData, withOptions: nil, delegate: self)
-            case .softap:
-                ESPLog.log("Start connecting SoftAp device.")
-                if espSoftApTransport == nil {
-                    espSoftApTransport = ESPSoftAPTransport(baseUrl: ESPUtility.baseUrl)
-                }
-                self.connectToSoftApUsingCredentials(ssid: name, completionHandler: completionHandler)
+        case .ble:
+            ESPLog.log("Start connecting ble device.")
+            bleConnectionStatusHandler = completionHandler
+            if espBleTransport == nil {
+                espBleTransport = ESPBleTransport(scanTimeout: 0, deviceNamePrefix: "")
+            }
+            espBleTransport.connect(peripheral: peripheral, withAdvertisementData: advertisementData, withOptions: nil, delegate: self)
+        case .softap:
+            ESPLog.log("Start connecting SoftAp device.")
+            if espSoftApTransport == nil {
+                espSoftApTransport = ESPSoftAPTransport(baseUrl: ESPUtility.baseUrl)
+            }
+            self.connectToSoftApUsingCredentials(ssid: name, completionHandler: completionHandler)
         }
     }
 
@@ -320,6 +320,83 @@ open class ESPDevice {
         }
     }
     
+    public func getCurrentWifiStatus(
+        completionHandler: @escaping (Result<ESPCurrentWifiStatus, Error>) -> Void
+    ) {
+        guard isSessionEstablished() else {
+            completionHandler(.failure(NSError(
+                domain: "ESPProvision.WifiStatus",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Secure session is not established."]
+            )))
+            return
+        }
+
+        do {
+            var request = NetworkConfigPayload()
+            request.msg = .typeCmdGetWifiStatus
+            request.cmdGetWifiStatus = CmdGetWifiStatus()
+
+            // sendData 内部负责加密和解密，这里传原始 Protobuf 数据。
+            let bytes = try request.serializedData()
+            sendData(path: "prov-config", data: bytes) { response, error in
+                if let error = error {
+                    completionHandler(.failure(error))
+                    return
+                }
+                guard let response = response else {
+                    completionHandler(.failure(NSError(
+                        domain: "ESPProvision.WifiStatus",
+                        code: 2,
+                        userInfo: [NSLocalizedDescriptionKey: "Empty Wi-Fi status response."]
+                    )))
+                    return
+                }
+
+                do {
+                    completionHandler(.success(try Self.parseCurrentWifiStatusResponse(response)))
+                } catch {
+                    completionHandler(.failure(error))
+                }
+            }
+        } catch {
+            completionHandler(.failure(error))
+        }
+    }
+
+    /// Parse one authenticated prov-config reply without relying on a live BLE session.
+    /// Kept internal so the protocol edge cases can be tested with real protobuf bytes.
+    static func parseCurrentWifiStatusResponse(_ response: Data) throws -> ESPCurrentWifiStatus {
+        let reply = try NetworkConfigPayload(serializedData: response)
+        guard reply.msg == .typeRespGetWifiStatus,
+              case .respGetWifiStatus(let status)? = reply.payload,
+              status.status == .success else {
+            throw NSError(
+                domain: "ESPProvision.WifiStatus",
+                code: 3,
+                userInfo: [NSLocalizedDescriptionKey: "Invalid Wi-Fi status response."]
+            )
+        }
+
+        guard status.wifiStaState == .connected else {
+            return ESPCurrentWifiStatus(connected: false, ssid: nil, ipAddress: nil)
+        }
+
+        guard case .wifiConnected(let wifi)? = status.state else {
+            throw NSError(
+                domain: "ESPProvision.WifiStatus",
+                code: 4,
+                userInfo: [NSLocalizedDescriptionKey: "Connected status has no network details."]
+            )
+        }
+
+        return ESPCurrentWifiStatus(
+            connected: true,
+            ssid: String(data: wifi.ssid, encoding: .utf8),
+            ipAddress: wifi.ip4Addr.isEmpty ? nil : wifi.ip4Addr
+        )
+    }
+
     /// Checks if connection is established with the device.
     ///
     /// - Returns:`true` if session is established, `false` otherwise.
@@ -353,20 +430,20 @@ open class ESPDevice {
                 
                 if error != nil, response == nil {
                     if retryOnce, self.isNetworkDisconnected(error: error!) {
-                                DispatchQueue.main.async {
-                                    ESPLog.log("Retrying sending data to custom path...")
-                                    self.connect { status in
-                                        switch status {
-                                        case .connected:
-                                            self.sendDataToDevice(path: path, data: data, retryOnce: false, completionHandler: completionHandler)
-                                            return
-                                        default:
-                                            completionHandler(nil,.sendDataError(error!))
-                                            return
-                                        }
-                                    }
+                        DispatchQueue.main.async {
+                            ESPLog.log("Retrying sending data to custom path...")
+                            self.connect { status in
+                                switch status {
+                                case .connected:
+                                    self.sendDataToDevice(path: path, data: data, retryOnce: false, completionHandler: completionHandler)
+                                    return
+                                default:
+                                    completionHandler(nil,.sendDataError(error!))
+                                    return
                                 }
+                            }
                         }
+                    }
                     else {
                         completionHandler(nil,.sendDataError(error!))
                     }
@@ -408,7 +485,7 @@ open class ESPDevice {
         provision.configureNetwork(ssid: ssid, passphrase: passPhrase, threadOperationalDataset: threadOperationalDataset) { status, error in
             ESPLog.log("Received configuration response.")
             switch status {
-                case .success:
+            case .success:
                 if let _ = threadOperationalDataset {
                     self.provision.applyThreadConfigurations(completionHandler: { _, error in
                         DispatchQueue.main.async {
@@ -453,7 +530,7 @@ open class ESPDevice {
                             completionHandler(.configApplied)
                         }
                     },
-                                                  wifiStatusUpdatedHandler: { wifiState, failReason, error in
+                                                       wifiStatusUpdatedHandler: { wifiState, failReason, error in
                         DispatchQueue.main.async {
                             if error != nil {
                                 completionHandler(.failure(.wifiStatusError(error!)))
@@ -479,25 +556,25 @@ open class ESPDevice {
                         }
                     })
                 }
-                default:
-                    if error != nil, self.isNetworkDisconnected(error: error!) {
-                        DispatchQueue.main.async {
-                            self.connect { status in
-                                switch status {
-                                case .connected:
-                                    self.provisionDevice(ssid: ssid, passPhrase: passPhrase, threadOperationalDataset: threadOperationalDataset, retryOnce: false, completionHandler: completionHandler)
-                                    return
-                                default:
-                                   completionHandler(.failure(.configurationError(error!)))
-                                }
+            default:
+                if error != nil, self.isNetworkDisconnected(error: error!) {
+                    DispatchQueue.main.async {
+                        self.connect { status in
+                            switch status {
+                            case .connected:
+                                self.provisionDevice(ssid: ssid, passPhrase: passPhrase, threadOperationalDataset: threadOperationalDataset, retryOnce: false, completionHandler: completionHandler)
+                                return
+                            default:
+                                completionHandler(.failure(.configurationError(error!)))
                             }
                         }
-                    } else {
-                        if let configError = error {
-                            completionHandler(.failure(.configurationError(configError)))
-                            return
-                        }
-                        completionHandler(.failure(.wifiStatusUnknownError))
+                    }
+                } else {
+                    if let configError = error {
+                        completionHandler(.failure(.configurationError(configError)))
+                        return
+                    }
+                    completionHandler(.failure(.wifiStatusUnknownError))
                 }
             }
         }
@@ -732,10 +809,10 @@ open class ESPDevice {
             if let result = try JSONSerialization.jsonObject(with: response!, options: .mutableContainers) as? NSDictionary {
                 ESPLog.log("Process version info success")
                 switch transport {
-                    case .ble:
-                        self.espBleTransport.utility.deviceVersionInfo = result
-                    default:
-                        self.espSoftApTransport.utility.deviceVersionInfo = result
+                case .ble:
+                    self.espBleTransport.utility.deviceVersionInfo = result
+                default:
+                    self.espSoftApTransport.utility.deviceVersionInfo = result
                 }
                 
                 self.versionInfo = result
@@ -773,26 +850,26 @@ extension ESPDevice: ESPScanWifiListProtocol {
             return
         }
         if retryScan {
-                self.retryScan  = false
-                switch error  {
-                case .scanRequestError(let requestError):
-                    if isNetworkDisconnected(error: requestError) {
-                        DispatchQueue.main.async {
-                            self.connect { status in
-                                switch status {
-                                case .connected:
-                                    self.scanDeviceForWifiList(completionHandler: self.wifiListCompletionHandler!)
-                                default:
-                                    self.wifiListCompletionHandler?(nil,error)
-                                }
+            self.retryScan  = false
+            switch error  {
+            case .scanRequestError(let requestError):
+                if isNetworkDisconnected(error: requestError) {
+                    DispatchQueue.main.async {
+                        self.connect { status in
+                            switch status {
+                            case .connected:
+                                self.scanDeviceForWifiList(completionHandler: self.wifiListCompletionHandler!)
+                            default:
+                                self.wifiListCompletionHandler?(nil,error)
                             }
                         }
-                    } else {
-                        self.wifiListCompletionHandler?(nil,error)
                     }
-                default:
+                } else {
                     self.wifiListCompletionHandler?(nil,error)
                 }
+            default:
+                self.wifiListCompletionHandler?(nil,error)
+            }
         } else {
             self.wifiListCompletionHandler?(nil,error)
         }
@@ -807,26 +884,26 @@ extension ESPDevice: ESPScanThreadListProtocol {
             return
         }
         if retryScan {
-                self.retryScan  = false
-                switch error  {
-                case .scanRequestError(let requestError):
-                    if isNetworkDisconnected(error: requestError) {
-                        DispatchQueue.main.async {
-                            self.connect { status in
-                                switch status {
-                                case .connected:
-                                    self.scanDeviceForThreadList(completionHandler: self.threadListCompletionHandler!)
-                                default:
-                                    self.threadListCompletionHandler?(nil, error)
-                                }
+            self.retryScan  = false
+            switch error  {
+            case .scanRequestError(let requestError):
+                if isNetworkDisconnected(error: requestError) {
+                    DispatchQueue.main.async {
+                        self.connect { status in
+                            switch status {
+                            case .connected:
+                                self.scanDeviceForThreadList(completionHandler: self.threadListCompletionHandler!)
+                            default:
+                                self.threadListCompletionHandler?(nil, error)
                             }
                         }
-                    } else {
-                        self.threadListCompletionHandler?(nil,error)
                     }
-                default:
+                } else {
                     self.threadListCompletionHandler?(nil,error)
                 }
+            default:
+                self.threadListCompletionHandler?(nil,error)
+            }
         } else {
             self.threadListCompletionHandler?(nil,error)
         }

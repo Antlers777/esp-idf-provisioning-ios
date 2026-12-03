@@ -29,5 +29,10 @@ let package = Package(
             path: "ESPProvision",
             exclude: ["Example","Tests","Pods"]
         ),
+        .testTarget(
+            name: "ESPProvisionTests",
+            dependencies: ["ESPProvision"],
+            path: "ESPProvisionTests"
+        ),
     ]
 )
