@@ -66,6 +66,20 @@ If you are using Xcode, then you should add this SwiftPM package as dependency o
 
 ## Using ESPProvision
 
+### Read current Wi-Fi status (Each Energy fork)
+
+After the device's secure session and PoP verification have completed, call
+`ESPDevice.getCurrentWifiStatus(completionHandler:)`. The method sends a
+`typeCmdGetWifiStatus` request to `prov-config` and returns a snapshot of the
+current connection state. When connected, `ssid` is decoded as UTF-8 and
+`ipAddress` comes from the device's IPv4 status response. When disconnected,
+both values are `nil`. A transport or protocol failure is returned as an error,
+not as a disconnected state. This method does not provision or reset Wi-Fi.
+
+The response parser is covered by `ESPProvisionTests`; it can be run through
+the package test target in an iOS-capable Xcode test environment.
+
+
 ## Introduction
 
 ESPProvision provides a simpler mechanism to communicate with an ESP-32, ESP32-S2 and ESP8266 devices. It gives an efficient search and scan model to listen and return devices which are in provisioning mode. ESProvision embeds security protocol and allow for safe transmission of data by doing end to end encryption. It supports BLE and SoftAP as mode of transmission which are configurable at runtime. Its primarily use is to provide home network credentials to a device and ensure device connectivity status is returned to the application.

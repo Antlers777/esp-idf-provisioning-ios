@@ -14,6 +14,7 @@
 		0C5163FE2C22EDDF004EF494 /* network_config.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C5163F82C22EDDF004EF494 /* network_config.pb.swift */; };
 		0C5163FF2C22EDDF004EF494 /* network_ctrl.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C5163FA2C22EDDF004EF494 /* network_ctrl.pb.swift */; };
 		0C5164002C22EDDF004EF494 /* network_scan.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C5163FB2C22EDDF004EF494 /* network_scan.pb.swift */; };
+		66A45D2D30C1433300AA1DA3 /* ESPCurrentWifiStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A45D2C30C1433000AA1DA3 /* ESPCurrentWifiStatus.swift */; };
 		E9645E43CF7B1380FC310F19 /* Pods_ESPProvision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 247B21F19D9AA0FB3A6A6B94 /* Pods_ESPProvision.framework */; };
 		F151FF03247B1C40006F514E /* ESPProvisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F151FEF8247B17B3006F514E /* ESPProvisionTests.swift */; };
 		F15B525828AA1794009852DB /* sec2.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15B525728AA1794009852DB /* sec2.pb.swift */; };
@@ -97,6 +98,7 @@
 		0C5163FB2C22EDDF004EF494 /* network_scan.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = network_scan.pb.swift; sourceTree = "<group>"; };
 		247B21F19D9AA0FB3A6A6B94 /* Pods_ESPProvision.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ESPProvision.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		44F8E73C277B503EAD29F630 /* Pods-ESPProvision-ESPProvisionTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ESPProvision-ESPProvisionTests.release.xcconfig"; path = "Target Support Files/Pods-ESPProvision-ESPProvisionTests/Pods-ESPProvision-ESPProvisionTests.release.xcconfig"; sourceTree = "<group>"; };
+		66A45D2C30C1433000AA1DA3 /* ESPCurrentWifiStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPCurrentWifiStatus.swift; sourceTree = "<group>"; };
 		93F6B39AD52298DB1DAAFAAB /* Pods-ESPProvision.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ESPProvision.debug.xcconfig"; path = "Target Support Files/Pods-ESPProvision/Pods-ESPProvision.debug.xcconfig"; sourceTree = "<group>"; };
 		BE27ACFD5040E40697CB0D68 /* Pods-ESPProvision-ESPProvisionTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ESPProvision-ESPProvisionTests.debug.xcconfig"; path = "Target Support Files/Pods-ESPProvision-ESPProvisionTests/Pods-ESPProvision-ESPProvisionTests.debug.xcconfig"; sourceTree = "<group>"; };
 		D591BD3AF972AF7922FC5B53 /* Pods_ESPProvision_ESPProvisionTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ESPProvision_ESPProvisionTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -267,6 +269,7 @@
 				F15B525F28AB83EF009852DB /* Security2 */,
 				F1C34D23244EEEFF00340B04 /* Info.plist */,
 				F1C34D75245F178E00340B04 /* ESPProvisionManager.swift */,
+				66A45D2C30C1433000AA1DA3 /* ESPCurrentWifiStatus.swift */,
 				F1C34D692459B3F200340B04 /* ESPSession.swift */,
 				F1C34D3B245017C900340B04 /* ESPDevice.swift */,
 				F1C34D672459B35200340B04 /* ESPWiFiManager.swift */,
@@ -513,6 +516,7 @@
 				0C5163FF2C22EDDF004EF494 /* network_ctrl.pb.swift in Sources */,
 				0C5164002C22EDDF004EF494 /* network_scan.pb.swift in Sources */,
 				F183F85228C5F41500CB7E86 /* ESPScanResult.swift in Sources */,
+				66A45D2D30C1433300AA1DA3 /* ESPCurrentWifiStatus.swift in Sources */,
 				F183F84C28B37D4D00CB7E86 /* Shifts.swift in Sources */,
 				F183F84B28B37D4D00CB7E86 /* Floating Point Conversion.swift in Sources */,
 				F1C34D5F24596C8500340B04 /* sec1.pb.swift in Sources */,

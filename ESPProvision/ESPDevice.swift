@@ -144,7 +144,7 @@ open class ESPDevice {
     public var name:String {
         return deviceName
     }
-    
+
     /// Create `ESPDevice` object.
     ///
     /// - Parameters:
@@ -190,7 +190,7 @@ open class ESPDevice {
             self.connectToSoftApUsingCredentials(ssid: name, completionHandler: completionHandler)
         }
     }
-    
+
     /// Connect for post-provision BLE local control (GATT + secure session).
     ///
     /// Uses a dedicated completion handler so local-control callers do not share the
@@ -218,7 +218,7 @@ open class ESPDevice {
         }
         espBleTransport.connect(peripheral: peripheral, withAdvertisementData: advertisementData, withOptions: nil, delegate: self)
     }
-    
+
     /// Disconnect and connect again so GATT handles match the current firmware table.
     open func reconnectBleForLocalControl(delegate: ESPDeviceConnectionDelegate? = nil, completionHandler: @escaping (ESPSessionStatus) -> Void) {
         ESPLog.log("Reconnecting ESPDevice for BLE local control...")
@@ -331,12 +331,12 @@ open class ESPDevice {
             )))
             return
         }
-        
+
         do {
             var request = NetworkConfigPayload()
             request.msg = .typeCmdGetWifiStatus
             request.cmdGetWifiStatus = CmdGetWifiStatus()
-            
+
             // sendData 内部负责加密和解密，这里传原始 Protobuf 数据。
             let bytes = try request.serializedData()
             sendData(path: "prov-config", data: bytes) { response, error in
@@ -352,7 +352,7 @@ open class ESPDevice {
                     )))
                     return
                 }
-                
+
                 do {
                     completionHandler(.success(try Self.parseCurrentWifiStatusResponse(response)))
                 } catch {
@@ -363,7 +363,7 @@ open class ESPDevice {
             completionHandler(.failure(error))
         }
     }
-    
+
     /// Parse one authenticated prov-config reply without relying on a live BLE session.
     /// Kept internal so the protocol edge cases can be tested with real protobuf bytes.
     static func parseCurrentWifiStatusResponse(_ response: Data) throws -> ESPCurrentWifiStatus {
@@ -688,7 +688,7 @@ open class ESPDevice {
             completionHandler(.failedToConnect(.securityMismatch))
             return
         }
-        
+
         switch securityScheme {
         case .secure2:
             // POP is mandatory for secure 2
@@ -908,7 +908,7 @@ extension ESPDevice: ESPScanThreadListProtocol {
             self.threadListCompletionHandler?(nil,error)
         }
     }
-    
+
 }
 
 extension ESPDevice: ESPBLEStatusDelegate {
@@ -944,14 +944,14 @@ extension ESPDevice: ESPBLEStatusDelegate {
             bleDelegate?.peripheralFailedToConnect(peripheral: peripheral, error: error)
         }
     }
-    
+
     /// Returns and clears the local-control handler so it is consumed once per connect attempt.
     private func takeLocalControlSessionHandler() -> ((ESPSessionStatus) -> Void)? {
         let handler = bleLocalControlSessionHandler
         bleLocalControlSessionHandler = nil
         return handler
     }
-    
+
     /// Delivers failure to whichever BLE connect handler is active.
     private func completeBleConnectionAttempt(with status: ESPSessionStatus) {
         if let localHandler = takeLocalControlSessionHandler() {
